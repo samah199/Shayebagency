@@ -34,7 +34,7 @@ body{margin:0;background:#f6f6f8;font-family:Arial,Tahoma,sans-serif;color:#222}
 .ok{border-right:4px solid #2ca66f}
 .err{border-right:4px solid #e53935}
 .login{max-width:520px;margin:28px auto;background:#fff;border-radius:20px;padding:20px;box-shadow:0 3px 15px #0001}
-.small{font-size:12px;color:#777}
+.small{font-size:12px;color:#777;line-height:1.8}
 label{display:block;font-size:13px;font-weight:bold;margin:10px 0 5px}
 input{width:100%;padding:12px;border:1px solid #ddd;border-radius:11px;font-size:15px}
 .row{display:flex;gap:8px;margin-top:15px}
@@ -80,7 +80,7 @@ input{width:100%;padding:12px;border:1px solid #ddd;border-radius:11px;font-size
 <!-- تسجيل الدخول -->
 <div id="login" class="login">
   <h2>دخول الإدارة</h2>
-  <p class="small">استخدمي بريدك وكلمة المرور في حساب Supabase.</p>
+  <p class="small">استخدمي بريدك وكلمة المرور في حساب الإدارة.</p>
 
   <label for="email">البريد الإلكتروني</label>
   <input id="email" type="email" autocomplete="username"
@@ -102,21 +102,21 @@ input{width:100%;padding:12px;border:1px solid #ddd;border-radius:11px;font-size
   <div id="loginStatus" class="status hidden" role="status"></div>
 </div>
 
-<!-- طلب إعادة تعيين كلمة المرور -->
+<!-- استعادة كلمة المرور -->
 <div id="forgotBox" class="login hidden">
   <h2>استعادة كلمة المرور 🔐</h2>
-  <p class="small">أدخلي بريدك الإلكتروني وسنرسل لك رابطاً لتغيير كلمة المرور.</p>
+  <p class="small">
+    أدخلي بريدك الإلكتروني وسنرسل لك رابطاً آمناً لتعيين كلمة مرور جديدة.
+  </p>
 
   <label for="resetEmail">البريد الإلكتروني</label>
-  <input id="resetEmail" type="email" placeholder="you@example.com">
+  <input id="resetEmail" type="email" autocomplete="email"
+         placeholder="you@example.com">
 
   <div class="row">
-    <button class="btn pink" id="sendResetBtn" onclick="sendResetLink()">
-      إرسال رابط التغيير
-    </button>
-    <button class="btn muted" onclick="showLogin()">
-      رجوع
-    </button>
+    <button class="btn pink" id="sendResetBtn"
+            onclick="sendResetLink()">إرسال رابط التغيير</button>
+    <button class="btn muted" onclick="showLogin()">رجوع</button>
   </div>
 
   <div id="resetStatus" class="status hidden"></div>
@@ -125,15 +125,19 @@ input{width:100%;padding:12px;border:1px solid #ddd;border-radius:11px;font-size
 <!-- تعيين كلمة مرور جديدة -->
 <div id="newPasswordBox" class="login hidden">
   <h2>تعيين كلمة مرور جديدة 🔑</h2>
-  <p class="small">أدخلي كلمة المرور الجديدة لحسابك.</p>
+  <p class="small">
+    أدخلي كلمة المرور الجديدة مرتين لحفظها في حسابك.
+  </p>
 
   <label for="newPassword">كلمة المرور الجديدة</label>
   <input id="newPassword" type="password"
-         autocomplete="new-password" placeholder="6 أحرف على الأقل">
+         autocomplete="new-password"
+         placeholder="6 أحرف على الأقل">
 
   <label for="confirmPassword">تأكيد كلمة المرور</label>
   <input id="confirmPassword" type="password"
-         autocomplete="new-password" placeholder="أعيدي كتابة كلمة المرور">
+         autocomplete="new-password"
+         placeholder="أعيدي كتابة كلمة المرور">
 
   <button class="btn pink" id="updatePasswordBtn"
           style="width:100%;margin-top:15px"
@@ -209,22 +213,20 @@ input{width:100%;padding:12px;border:1px solid #ddd;border-radius:11px;font-size
 <script>
 'use strict';
 
-/* ===============================
-   إعدادات Supabase
-================================ */
+/* إعدادات Supabase */
 
-const SUPABASE_URL = 'https://hzcnkywuabugjebtwzmv.supabase.co';
+const SUPABASE_URL =
+  'https://hzcnkywuabugjebtwzmv.supabase.co';
 
 const SUPABASE_ANON_KEY =
-'sb_publishable_X5WT8XgjYkrrB4iSFmWexw_aTJepYkP';
+  'sb_publishable_X5WT8XgjYkrrB4iSFmWexw_aTJepYkP';
 
 const TABLE_NAME = 'Shayeb agency';
 const BUCKET_NAME = 'broadcaster-images';
 const AUDITION_TABLE = 'audition_requests';
 
-/* رابط موقع الإدارة الصحيح */
 const ADMIN_URL =
-'https://souadkribaa-dev.github.io/Shayebagency/admin.html';
+  'https://souadkribaa-dev.github.io/Shayebagency/admin.html';
 
 const client = window.supabase.createClient(
   SUPABASE_URL,
@@ -233,7 +235,8 @@ const client = window.supabase.createClient(
     auth: {
       persistSession: true,
       autoRefreshToken: true,
-      detectSessionInUrl: true
+      detectSessionInUrl: true,
+      flowType: 'pkce'
     }
   }
 );
@@ -241,23 +244,14 @@ const client = window.supabase.createClient(
 let editingId = null;
 let oldImageUrl = '';
 let recoveryMode = false;
+let loadingData = false;
 
-/* ===============================
-   أدوات عرض الرسائل
-================================ */
+/* أدوات الواجهة */
 
 function showMessage(id, message, error=false) {
   const box = document.getElementById(id);
   box.textContent = message;
   box.className = 'status ' + (error ? 'err' : 'ok');
-}
-
-function showLoginStatus(message, error=false) {
-  showMessage('loginStatus', message, error);
-}
-
-function setStatus(id, message, error=false) {
-  showMessage(id, message, error);
 }
 
 function showLogin() {
@@ -290,16 +284,21 @@ function showNewPassword() {
   document.getElementById('newPasswordStatus').classList.add('hidden');
 }
 
-/* ===============================
-   تسجيل الدخول
-================================ */
+function showApp() {
+  document.getElementById('login').classList.add('hidden');
+  document.getElementById('forgotBox').classList.add('hidden');
+  document.getElementById('newPasswordBox').classList.add('hidden');
+  document.getElementById('app').classList.remove('hidden');
+}
+
+/* تسجيل الدخول */
 
 async function signIn() {
   const email = document.getElementById('email').value.trim();
   const password = document.getElementById('password').value;
 
   if (!email || !password) {
-    showLoginStatus('اكتبي البريد الإلكتروني وكلمة المرور.', true);
+    showMessage('loginStatus', 'اكتبي البريد الإلكتروني وكلمة المرور.', true);
     return;
   }
 
@@ -315,35 +314,31 @@ async function signIn() {
 
     if (error) throw error;
 
-    showLoginStatus('تم تسجيل الدخول بنجاح.');
-    await checkSession();
+    recoveryMode = false;
+    showApp();
+    await loadData();
 
   } catch (error) {
-    showLoginStatus(
-      'تعذر تسجيل الدخول: ' + error.message,
-      true
-    );
+    showMessage('loginStatus', 'تعذر تسجيل الدخول: ' + error.message, true);
   } finally {
     button.disabled = false;
     button.textContent = 'دخول';
   }
 }
 
-/* ===============================
-   إنشاء حساب
-================================ */
+/* إنشاء حساب */
 
 async function signUp() {
   const email = document.getElementById('email').value.trim();
   const password = document.getElementById('password').value;
 
   if (!email || !password) {
-    showLoginStatus('اكتبي البريد الإلكتروني وكلمة المرور.', true);
+    showMessage('loginStatus', 'اكتبي البريد الإلكتروني وكلمة المرور.', true);
     return;
   }
 
   if (password.length < 6) {
-    showLoginStatus('كلمة المرور يجب أن تكون 6 أحرف على الأقل.', true);
+    showMessage('loginStatus', 'كلمة المرور يجب أن تكون 6 أحرف على الأقل.', true);
     return;
   }
 
@@ -361,24 +356,26 @@ async function signUp() {
 
     if (error) throw error;
 
-    showLoginStatus(
+    showMessage(
+      'loginStatus',
       data.session
-        ? 'تم إنشاء الحساب وتسجيل الدخول.'
+        ? 'تم إنشاء الحساب بنجاح.'
         : 'تم إرسال رسالة تأكيد إلى بريدك الإلكتروني.'
     );
 
-    await checkSession();
+    if (data.session) {
+      showApp();
+      await loadData();
+    }
 
   } catch (error) {
-    showLoginStatus('تعذر إنشاء الحساب: ' + error.message, true);
+    showMessage('loginStatus', 'تعذر إنشاء الحساب: ' + error.message, true);
   } finally {
     button.disabled = false;
   }
 }
 
-/* ===============================
-   استعادة كلمة المرور
-================================ */
+/* إرسال رابط استعادة كلمة المرور */
 
 async function sendResetLink() {
   const email = document.getElementById('resetEmail').value.trim();
@@ -404,7 +401,7 @@ async function sendResetLink() {
 
     showMessage(
       'resetStatus',
-      'تم إرسال رابط تغيير كلمة المرور. افتحي بريدك واضغطي على الرابط، وستعودين إلى صفحة الإدارة لتعيين كلمة مرور جديدة.'
+      'تم إرسال رابط الاستعادة. افتحي أحدث رسالة وصلتك واضغطي على رابط تغيير كلمة المرور. ستظهر لك صفحة تعيين كلمة مرور جديدة.'
     );
 
   } catch (error) {
@@ -419,9 +416,7 @@ async function sendResetLink() {
   }
 }
 
-/* ===============================
-   حفظ كلمة المرور الجديدة
-================================ */
+/* حفظ كلمة المرور الجديدة */
 
 async function updatePassword() {
   const password = document.getElementById('newPassword').value;
@@ -457,7 +452,7 @@ async function updatePassword() {
 
     if (!sessionData.session) {
       throw new Error(
-        'انتهت صلاحية رابط التغيير. اطلبي رابطاً جديداً.'
+        'لم يتم التحقق من رابط الاستعادة أو انتهت صلاحيته. اطلبي رابطاً جديداً.'
       );
     }
 
@@ -469,24 +464,21 @@ async function updatePassword() {
 
     recoveryMode = false;
 
-    // تنظيف بيانات الرابط بعد نجاح التغيير
+    document.getElementById('newPassword').value = '';
+    document.getElementById('confirmPassword').value = '';
+
     window.history.replaceState(
       {},
       document.title,
       window.location.pathname
     );
 
-    document.getElementById('newPassword').value = '';
-    document.getElementById('confirmPassword').value = '';
-
     showMessage(
       'newPasswordStatus',
-      'تم تغيير كلمة المرور بنجاح. جاري فتح لوحة الإدارة...'
+      'تم تغيير كلمة المرور بنجاح.'
     );
 
-    document.getElementById('newPasswordBox').classList.add('hidden');
-    document.getElementById('app').classList.remove('hidden');
-
+    showApp();
     await loadData();
 
   } catch (error) {
@@ -501,9 +493,77 @@ async function updatePassword() {
   }
 }
 
-/* ===============================
-   الجلسة وتسجيل الخروج
-================================ */
+/* استقبال حالة الجلسة ورابط الاستعادة */
+
+async function initializeAuth() {
+  const params = new URLSearchParams(window.location.search);
+  const hash = window.location.hash;
+
+  const hasRecoveryCallback =
+    params.has('code') ||
+    hash.includes('type=recovery') ||
+    hash.includes('access_token=');
+
+  if (hasRecoveryCallback) {
+    recoveryMode = true;
+    showNewPassword();
+  }
+
+  const { data, error } = await client.auth.getSession();
+
+  if (error) {
+    if (recoveryMode) {
+      showMessage(
+        'newPasswordStatus',
+        'تعذر التحقق من رابط الاستعادة: ' + error.message,
+        true
+      );
+    } else {
+      showMessage(
+        'loginStatus',
+        'تعذر التحقق من الجلسة: ' + error.message,
+        true
+      );
+    }
+    return;
+  }
+
+  if (recoveryMode) {
+    showNewPassword();
+    return;
+  }
+
+  if (data.session) {
+    showApp();
+    await loadData();
+  } else {
+    showLogin();
+  }
+}
+
+client.auth.onAuthStateChange((event, session) => {
+
+  if (event === 'PASSWORD_RECOVERY') {
+    recoveryMode = true;
+    showNewPassword();
+    return;
+  }
+
+  if (event === 'SIGNED_OUT') {
+    recoveryMode = false;
+    showLogin();
+    return;
+  }
+
+  if (
+    (event === 'SIGNED_IN' || event === 'INITIAL_SESSION') &&
+    session &&
+    !recoveryMode
+  ) {
+    showApp();
+    loadData();
+  }
+});
 
 async function signOut() {
   const { error } = await client.auth.signOut();
@@ -517,60 +577,15 @@ async function signOut() {
   showLogin();
 }
 
-async function checkSession() {
-  const { data, error } = await client.auth.getSession();
-
-  if (error) {
-    showLoginStatus('تعذر التحقق من الجلسة: ' + error.message, true);
-    return;
-  }
-
-  if (recoveryMode) {
-    showNewPassword();
-    return;
-  }
-
-  if (data.session) {
-    document.getElementById('login').classList.add('hidden');
-    document.getElementById('forgotBox').classList.add('hidden');
-    document.getElementById('newPasswordBox').classList.add('hidden');
-    document.getElementById('app').classList.remove('hidden');
-
-    await loadData();
-  } else {
-    showLogin();
-  }
-}
-
-/* استقبال أحداث المصادقة */
-client.auth.onAuthStateChange((event, session) => {
-
-  if (event === 'PASSWORD_RECOVERY') {
-    showNewPassword();
-    return;
-  }
-
-  if (event === 'SIGNED_IN' && !recoveryMode && session) {
-    document.getElementById('login').classList.add('hidden');
-    document.getElementById('forgotBox').classList.add('hidden');
-    document.getElementById('newPasswordBox').classList.add('hidden');
-    document.getElementById('app').classList.remove('hidden');
-
-    loadData();
-  }
-
-  if (event === 'SIGNED_OUT') {
-    recoveryMode = false;
-    showLogin();
-  }
-});
-
-/* ===============================
-   تحميل المذيعين
-================================ */
+/* تحميل المذيعين */
 
 async function loadData() {
-  setStatus('status', 'جاري تحميل المذيعين...');
+  if (loadingData) return;
+  loadingData = true;
+
+  const status = document.getElementById('status');
+  status.textContent = 'جاري تحميل المذيعين...';
+  status.className = 'status';
 
   try {
     const { data, error } = await client
@@ -582,23 +597,18 @@ async function loadData() {
 
     renderCards(data || []);
 
-    setStatus(
-      'status',
-      'تم تحميل بيانات المذيعين بنجاح.'
-    );
+    status.textContent = 'تم تحميل بيانات المذيعين بنجاح.';
+    status.className = 'status ok';
 
   } catch (error) {
-    setStatus(
-      'status',
-      'تعذر تحميل المذيعين: ' + error.message,
-      true
-    );
+    status.textContent = 'تعذر تحميل المذيعين: ' + error.message;
+    status.className = 'status err';
+  } finally {
+    loadingData = false;
   }
 }
 
-/* ===============================
-   عرض بطاقات المذيعين
-================================ */
+/* عرض البطاقات */
 
 function renderCards(rows) {
   const grid = document.getElementById('grid');
@@ -655,9 +665,7 @@ function renderCards(rows) {
   }).join('');
 }
 
-/* ===============================
-   إضافة مذيع
-================================ */
+/* إضافة مذيع */
 
 function addCard() {
   editingId = null;
@@ -676,9 +684,7 @@ function addCard() {
   document.getElementById('modal').classList.add('show');
 }
 
-/* ===============================
-   تعديل مذيع
-================================ */
+/* تعديل مذيع */
 
 async function editCard(id) {
   try {
@@ -721,9 +727,7 @@ function closeModal() {
   document.getElementById('modal').classList.remove('show');
 }
 
-/* ===============================
-   معاينة الصورة
-================================ */
+/* معاينة الصورة */
 
 document.getElementById('fImageFile').addEventListener(
   'change',
@@ -748,9 +752,7 @@ document.getElementById('fImageFile').addEventListener(
   }
 );
 
-/* ===============================
-   رفع الصور
-================================ */
+/* رفع الصور */
 
 async function uploadImage(file) {
   if (!file) return null;
@@ -778,9 +780,7 @@ async function uploadImage(file) {
   return data.publicUrl;
 }
 
-/* ===============================
-   حفظ المذيع
-================================ */
+/* حفظ المذيع */
 
 async function saveCard() {
   const name = document.getElementById('fName').value.trim();
@@ -844,9 +844,7 @@ async function saveCard() {
   }
 }
 
-/* ===============================
-   حذف مذيع
-================================ */
+/* حذف مذيع */
 
 async function deleteCard(id) {
   if (!confirm('هل أنت متأكدة من حذف هذا المذيع؟')) return;
@@ -866,9 +864,7 @@ async function deleteCard(id) {
   }
 }
 
-/* ===============================
-   طلبات الأوديشن
-================================ */
+/* طلبات الأوديشن */
 
 async function loadAuditions() {
   const status = document.getElementById('auditionStatus');
@@ -942,9 +938,7 @@ async function loadAuditions() {
   }
 }
 
-/* ===============================
-   التحقق من الروابط
-================================ */
+/* التحقق من الروابط */
 
 function safeHttpsUrl(value) {
   try {
@@ -969,9 +963,7 @@ function safeLikeeUrl(value) {
   }
 }
 
-/* ===============================
-   حماية النصوص
-================================ */
+/* حماية النصوص */
 
 function escapeHtml(value) {
   return String(value)
@@ -982,14 +974,9 @@ function escapeHtml(value) {
     .replace(/'/g, '&#039;');
 }
 
-/* ===============================
-   تشغيل الصفحة
-================================ */
+/* تشغيل الصفحة */
 
-// إذا عاد المستخدم من رابط استعادة كلمة المرور
-// نظهر نموذج كلمة المرور الجديدة عند وصول حدث PASSWORD_RECOVERY.
-
-checkSession();
+initializeAuth();
 
 </script>
 </body>
